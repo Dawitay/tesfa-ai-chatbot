@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tesfa — a place to talk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sky:#eef4f2;
+    --sage:#7c9885;
+    --sage-deep:#4f6b58;
+    --sage-pale:#e4ede6;
+    --sand:#f6f1e7;
+    --ink:#2b332e;
+    --ink-soft:#5c655f;
+    --gold:#c9a35f;
+    --line: rgba(43,51,46,0.13);
+    --danger-bg:#eef0f5;
+    --danger-line:#8fa3c4;
+    --danger-ink:#33415c;
+    --radius:20px;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:'Work Sans', sans-serif;
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, #dde8e2 0%, transparent 60%),
+      radial-gradient(ellipse 700px 500px at 100% 0%, #f2ece0 0%, transparent 55%),
+      var(--sky);
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:28px 16px 40px;
+  }
+  .app{
+    width:100%;
+    max-width:1000px;
+    display:grid;
+    grid-template-columns: 1fr 300px;
+    gap:20px;
+    animation: app-in 0.6s ease both;
+  }
+  @keyframes app-in{
+    from{ opacity:0; transform: translateY(10px); }
+    to{ opacity:1; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .app{ animation:none; }
+  }
+  @media (max-width: 780px){
+    .app{grid-template-columns: 1fr;}
+    .sidebar{order:2;}
+  }
+
+  /* ---- header ---- */
+  .header{
+    grid-column: 1 / -1;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    padding:4px 4px 8px;
+    flex-wrap:wrap;
+  }
+  .brand{ display:flex; align-items:center; gap:16px; }
+  .orb{
+    position:relative;
+    width:46px;height:46px;
+    flex-shrink:0;
+  }
+  .orb .core{
+    position:absolute; inset:11px;
+    border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, #a9c2af, var(--sage-deep));
+    animation: breathe-core 5.5s ease-in-out infinite;
+  }
+  .orb .ring{
+    position:absolute; inset:0;
+    border-radius:50%;
+    border:1px solid var(--sage);
+    opacity:0;
+    animation: breathe-ring 5.5s ease-in-out infinite;
+  }
+  .orb .ring.r2{ animation-delay: -1.8s; }
+  @keyframes breathe-core{
+    0%,100%{ transform: scale(1); }
+    50%{ transform: scale(1.16); }
+  }
+  @keyframes breathe-ring{
+    0%{ transform: scale(0.55); opacity:0; }
+    35%{ opacity:0.45; }
+    100%{ transform: scale(1.55); opacity:0; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .orb .core, .orb .ring{ animation:none; }
+  }
+  .header h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:1.8rem;
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  .header p{
+    margin:2px 0 0;
+    font-size:0.87rem;
+    color:var(--ink-soft);
+  }
+  .lang-switch{
+    display:flex;
+    gap:6px;
+    background:#fff;
+    padding:5px;
+    border-radius:999px;
+    border:1px solid var(--line);
+  }
+  .lang-switch button{
+    border:none;
+    background:transparent;
+    color:var(--ink-soft);
+    font-family:'Work Sans', sans-serif;
+    font-size:0.8rem;
+    font-weight:600;
+    padding:7px 13px;
+    border-radius:999px;
+    cursor:pointer;
+  }
+  .lang-switch button.active{
+    background:var(--sage-deep);
+    color:#fff;
+  }
+
+  /* ---- chat panel ---- */
+  .chat-panel{
+    background:#fffdf9;
+    border:1px solid var(--line);
+    border-radius: var(--radius);
+    display:flex;
+    flex-direction:column;
+    height:min(70vh, 620px);
+    overflow:hidden;
+    box-shadow: 0 1px 0 rgba(43,51,46,0.02);
+  }
+  .messages{
+    flex:1;
+    overflow-y:auto;
+    padding:22px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .msg{
+    max-width:82%;
+    padding:11px 15px;
+    border-radius:16px;
+    font-size:0.97rem;
+    line-height:1.55;
+    white-space:pre-wrap;
+    animation: msg-in 0.35s ease both;
+  }
+  @keyframes msg-in{
+    from{ opacity:0; transform: translateY(6px); }
+    to{ opacity:1; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .msg{ animation:none; }
+  }
+  .msg.bot{
+    background:var(--sand);
+    color:var(--ink);
+    align-self:flex-start;
+    border-bottom-left-radius:4px;
+  }
+  .msg.user{
+    background:var(--sage-deep);
+    color:#fff;
+    align-self:flex-end;
+    border-bottom-right-radius:4px;
+  }
+  .msg.safety{
+    background:var(--danger-bg);
+    border:1px solid var(--danger-line);
+    color:var(--danger-ink);
+    align-self:stretch;
+    max-width:100%;
+  }
+  .msg.safety strong{display:block; margin-bottom:4px; font-family:'Fraunces', serif; font-weight:600;}
+  .typing{
+    align-self:flex-start;
+    display:flex;
+    align-items:center;
+    gap:7px;
+    font-size:0.82rem;
+    color:var(--ink-soft);
+    padding-left:4px;
+  }
+  .typing .dots{ display:inline-flex; gap:3px; }
+  .typing .dots span{
+    width:5px; height:5px; border-radius:50%;
+    background: var(--sage-deep);
+    opacity:0.5;
+    animation: dot-bounce 1.1s ease-in-out infinite;
+  }
+  .typing .dots span:nth-child(2){ animation-delay:0.15s; }
+  .typing .dots span:nth-child(3){ animation-delay:0.3s; }
+  @keyframes dot-bounce{
+    0%,60%,100%{ transform: translateY(0); opacity:0.5; }
+    30%{ transform: translateY(-3px); opacity:1; }
+  }
+
+  .quick-replies{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    padding:0 22px 14px;
+  }
+  .quick-replies button{
+    border:1px solid var(--line);
+    background:#fff;
+    color:var(--ink);
+    font-family:'Work Sans', sans-serif;
+    font-size:0.82rem;
+    padding:7px 13px;
+    border-radius:999px;
+    cursor:pointer;
+    transition: border-color .15s, background .15s, transform .15s;
+  }
+  .quick-replies button:hover{ border-color:var(--sage-deep); background:var(--sand); transform: translateY(-1px); }
+
+  .input-row{
+    display:flex;
+    gap:10px;
+    padding:14px;
+    border-top:1px solid var(--line);
+    background:#fffdf9;
+  }
+  .input-row textarea{
+    flex:1;
+    resize:none;
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:11px 14px;
+    font-family:'Work Sans', sans-serif;
+    font-size:0.97rem;
+    line-height:1.4;
+    max-height:110px;
+    color: var(--ink);
+    background:#fff;
+  }
+  .input-row textarea:focus{ outline:2px solid var(--sage); outline-offset:1px; }
+  .input-row button.send-btn{
+    border:none;
+    background:var(--sage-deep);
+    color:#fff;
+    font-family:'Work Sans', sans-serif;
+    font-weight:600;
+    font-size:0.9rem;
+    padding:0 22px;
+    border-radius:14px;
+    cursor:pointer;
+    transition: background .15s, transform .1s;
+  }
+  .input-row button.send-btn:hover:not(:disabled){ background:var(--sage-deep); filter:brightness(1.08); }
+  .input-row button.send-btn:active:not(:disabled){ transform: scale(0.97); }
+  .input-row button.send-btn:disabled{ opacity:0.5; cursor:default; }
+  .input-row button:focus-visible, .quick-replies button:focus-visible, .lang-switch button:focus-visible,
+  .faith-option:focus-within{
+    outline:2px solid var(--sage-deep); outline-offset:2px;
+  }
+
+  /* ---- sidebar ---- */
+  .sidebar{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .card{
+    background:#fffdf9;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px;
+    transition: box-shadow .2s ease, border-color .2s ease;
+  }
+  .card:hover{
+    border-color: rgba(124,152,133,0.4);
+    box-shadow: 0 4px 18px rgba(43,51,46,0.05);
+  }
+  .card h2{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:1.04rem;
+    margin:0 0 4px;
+  }
+  .card p.lead{
+    margin:0 0 12px;
+    font-size:0.82rem;
+    color:var(--ink-soft);
+    line-height:1.5;
+  }
+  .resource{
+    display:flex;
+    gap:10px;
+    padding:10px 0;
+    border-top:1px solid var(--line);
+  }
+  .resource:first-of-type{ border-top:none; padding-top:0; }
+  .resource .icon{
+    flex-shrink:0;
+    width:26px; height:26px;
+    border-radius:50%;
+    background:var(--sage-pale);
+    color:var(--sage-deep);
+    display:flex; align-items:center; justify-content:center;
+    margin-top:1px;
+  }
+  .resource .icon svg{ width:13px; height:13px; }
+  .resource .name{ font-weight:600; font-size:0.87rem; }
+  .resource .meta{ font-size:0.78rem; color:var(--ink-soft); margin-top:2px; }
+  .verify-tag{
+    display:inline-block;
+    margin-top:10px;
+    font-size:0.72rem;
+    color:var(--danger-ink);
+    background:var(--danger-bg);
+    border:1px solid var(--danger-line);
+    padding:5px 9px;
+    border-radius:8px;
+    line-height:1.4;
+  }
+  .disclaimer{
+    font-size:0.76rem;
+    color:var(--ink-soft);
+    line-height:1.5;
+  }
+
+  .faith-options{ display:flex; flex-direction:column; gap:7px; }
+  .faith-option{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:8px 11px;
+    cursor:pointer;
+    font-size:0.85rem;
+    background:#fff;
+  }
+  .faith-option input{ accent-color: var(--sage-deep); }
+  .faith-option.selected{ border-color: var(--sage-deep); background:var(--sage-pale); }
+
+  .footer-credit{
+    grid-column: 1 / -1;
+    text-align:center;
+    margin-top:6px;
+    font-size:0.78rem;
+    color:var(--ink-soft);
+    line-height:1.6;
+  }
+  .footer-credit strong{ color:var(--ink); }
+
+  ::-webkit-scrollbar{ width:8px; }
+  ::-webkit-scrollbar-thumb{ background:var(--line); border-radius:8px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="brand">
+      <div class="orb">
+        <span class="ring r1"></span>
+        <span class="ring r2"></span>
+        <span class="core"></span>
+      </div>
+      <div>
+        <h1 data-i18n="title">Tesfa</h1>
+        <p data-i18n="subtitle">A quiet space to talk — not a replacement for a doctor or counselor.</p>
+      </div>
+    </div>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button data-lang="en" class="active">English</button>
+      <button data-lang="am">አማርኛ</button>
+      <button data-lang="ti">ትግርኛ</button>
+      <button data-lang="om">Afaan Oromo</button>
+    </div>
+  </div>
+
+  <div class="chat-panel">
+    <div class="messages" id="messages"></div>
+    <div class="quick-replies" id="quickReplies"></div>
+    <div class="input-row">
+      <textarea id="input" rows="1" data-i18n-placeholder="inputPlaceholder" aria-label="Message"></textarea>
+      <button id="send" class="send-btn" data-i18n="sendBtn">Send</button>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="card">
+      <h2 data-i18n="faithTitle">If you'd like, share your outlook</h2>
+      <p class="lead" data-i18n="faithLead">Optional. If you ever ask for comfort or guidance, Tesfa can speak in a way that fits your own tradition — and will still point you to a real person for anything deeper.</p>
+      <div class="faith-options" id="faithOptions"></div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="talkTitle">Talk to a person</h2>
+      <p class="lead" data-i18n="talkLead">This assistant can listen and encourage you, but a trained professional can actually help you through hard things.</p>
+
+      <div class="resource">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
+        <div>
+          <div class="name" data-i18n="res1name">National support &amp; referral line</div>
+          <div class="meta" data-i18n="res1meta">Toll-free short code 8797 — mental health &amp; psychosocial support referrals, in Amharic, Afaan Oromo, Tigrinya &amp; English.</div>
+        </div>
+      </div>
+      <div class="resource">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg></div>
+        <div>
+          <div class="name" data-i18n="res2name">Ethiopian Psychologists' Association</div>
+          <div class="meta" data-i18n="res2meta">Sidist Kilo, Addis Ababa — can refer you to a counselor.</div>
+        </div>
+      </div>
+      <div class="resource">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg></div>
+        <div>
+          <div class="name" data-i18n="res3name">Your nearest hospital or health center</div>
+          <div class="meta" data-i18n="res3meta">Ask for the psychiatry / mental health unit.</div>
+        </div>
+      </div>
+      <div class="resource">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+        <div>
+          <div class="name" data-i18n="res4name">A trusted adult</div>
+          <div class="meta" data-i18n="res4meta">A teacher, family member, or campus counselor.</div>
+        </div>
+      </div>
+
+      <span class="verify-tag" data-i18n="verifyTag">These contacts came from a web search and haven't been independently verified — confirm they're active before relying on them, and replace with your own verified local directory before real use.</span>
+    </div>
+
+    <div class="card">
+      <p class="disclaimer" data-i18n="disclaimer">Tesfa is a prototype, not a medical device. It doesn't diagnose or treat anything. If you or someone you know is in immediate danger, go to the nearest hospital or call local emergency services right away.</p>
+    </div>
+  </div>
+
+  <div class="footer-credit">
+    Built by <strong>Dawit Ayele</strong> — this is an early prototype and will be improved massively soon.
+  </div>
+
+</div>
+
+<script>
+/* =========================================================
+   i18n — UI TEXT ONLY. These translations were produced by
+   the AI and have NOT been checked by a native speaker.
+   Have someone fluent review am/ti/om text (especially the
+   safety message) before this is used by real people.
+   ========================================================= */
+const I18N = {
+  en: {
+    title: "Tesfa", subtitle: "A quiet space to talk — not a replacement for a doctor or counselor.",
+    inputPlaceholder: "Type how you're feeling...", sendBtn: "Send",
+    quick1: "Stressed about school", quick1full: "I'm feeling really stressed about school right now.",
+    quick2: "Feeling down", quick2full: "I've been feeling down and I don't know why.",
+    quick3: "Just want to talk", quick3full: "I just want someone to talk to today.",
+    quick4: "Say something encouraging", quick4full: "Can you say something encouraging to me?",
+    faithTitle: "If you'd like, share your outlook",
+    faithLead: "Optional. If you ever ask for comfort or guidance, Tesfa can speak in a way that fits your own tradition — and will still point you to a real person for anything deeper.",
+    faithNone: "Prefer not to say", faithOrthodox: "Orthodox Christian", faithMuslim: "Muslim",
+    faithProtestant: "Protestant", faithAtheist: "Atheist / non-religious",
+    talkTitle: "Talk to a person",
+    talkLead: "This assistant can listen and encourage you, but a trained professional can actually help you through hard things.",
+    res1name: "National support & referral line", res1meta: "Toll-free short code 8797 — mental health & psychosocial support referrals, in Amharic, Afaan Oromo, Tigrinya & English.",
+    res2name: "Ethiopian Psychologists' Association", res2meta: "Sidist Kilo, Addis Ababa — can refer you to a counselor.",
+    res3name: "Your nearest hospital or health center", res3meta: "Ask for the psychiatry / mental health unit.",
+    res4name: "A trusted adult", res4meta: "A teacher, family member, or campus counselor.",
+    verifyTag: "These contacts came from a web search and haven't been independently verified — confirm they're active before relying on them, and replace with your own verified local directory before real use.",
+    disclaimer: "Tesfa is a prototype, not a medical device. It doesn't diagnose or treat anything. If you or someone you know is in immediate danger, go to the nearest hospital or call local emergency services right away.",
+    opening: "Hi, I'm Tesfa. This is a quiet place to talk about whatever is on your mind — big or small. What's going on with you today?",
+    safetyStrong: "It sounds like things feel very heavy right now.",
+    safetyBody: "Please reach out to a real person as soon as you can — a counselor, a trusted adult, or your nearest hospital. You can also try the national referral short code 8797. You matter, and you don't have to carry this alone.",
+    typing: "Tesfa is writing...",
+    error: "I'm having trouble responding right now — please try again in a moment. If you need someone urgently, use the resources on the right."
+  },
+  am: {
+    title: "ተስፋ", subtitle: "ለመነጋገር የተረጋጋ ቦታ — የሐኪም ወይም አማካሪ ምትክ አይደለም።",
+    inputPlaceholder: "ስሜትህን/ሽን ጻፍ/ፊ...", sendBtn: "ላክ",
+    quick1: "ስለ ትምህርት ጭንቀት", quick1full: "አሁን ስለ ትምህርት በጣም ጭንቀት ይሰማኛል።",
+    quick2: "ሐዘን ይሰማኛል", quick2full: "ለምን እንደሆነ ሳላውቅ ሐዘን ይሰማኛል።",
+    quick3: "ማውራት ብቻ እፈልጋለሁ", quick3full: "ዛሬ ከሰው ጋር ማውራት ብቻ እፈልጋለሁ።",
+    quick4: "የሚያበረታታ ነገር ንገረኝ", quick4full: "የሚያበረታታ ነገር ልትነግረኝ ትችላለህ?",
+    faithTitle: "ከፈለክ/ሽ አመለካከትህን/ሽን አጋራ/ሪ",
+    faithLead: "አማራጭ ነው። ማጽናኛ ወይም ምክር ከፈለክ/ሽ፣ ተስፋ ከራስህ/ሽ እምነት ጋር በሚስማማ መንገድ ማውራት ይችላል — ለጥልቅ ጉዳይ ግን ሁልጊዜ ወደ እውነተኛ ሰው ይመራሃል/ሻል።",
+    faithNone: "መናገር አልፈልግም", faithOrthodox: "ኦርቶዶክስ ክርስቲያን", faithMuslim: "ሙስሊም",
+    faithProtestant: "ፕሮቴስታንት", faithAtheist: "ኢ-አማኒ / ሃይማኖት የለሽ",
+    talkTitle: "ከሰው ጋር ተነጋገር/ሪ",
+    talkLead: "ይህ ረዳት ማዳመጥ እና ማበረታታት ይችላል፣ ነገር ግን የሰለጠነ ባለሙያ በእውነት ከባድ ነገሮችን እንድታልፍ/ሪ ይረዳሃል/ሻል።",
+    res1name: "ብሔራዊ የድጋፍ መስመር", res1meta: "ነፃ የስልክ ቁጥር 8797 — በአማርኛ፣ አፋን ኦሮሞ፣ ትግርኛ እና እንግሊዝኛ የአእምሮ ጤና ድጋፍ ሪፈራል።",
+    res2name: "የኢትዮጵያ ሳይኮሎጂስቶች ማህበር", res2meta: "ስድስት ኪሎ፣ አዲስ አበባ — ወደ አማካሪ ሊመራህ/ሻል ይችላል።",
+    res3name: "የቅርብ ሆስፒታል ወይም ጤና ጣቢያ", res3meta: "የአእምሮ ህክምና ክፍልን ጠይቅ/ቂ።",
+    res4name: "የምታምነው/ኚው ትልቅ ሰው", res4meta: "አስተማሪ፣ የቤተሰብ አባል ወይም የትምህርት ቤት አማካሪ።",
+    verifyTag: "እነዚህ አድራሻዎች ከድር ፍለጋ የተገኙ ናቸው፣ በራሱ አልተረጋገጡም — ከመታመንህ/ሽ በፊት አረጋግጥ/ጪ፣ እና ከመጠቀምህ/ሽ በፊት በራስህ/ሽ የተረጋገጠ ዝርዝር ተካ/ኪ።",
+    disclaimer: "ተስፋ የመጀመሪያ ሙከራ እንጂ የህክምና መሳሪያ አይደለም። ምንም አይመረምርም ወይም አያክምም። አንተ ወይም የምታውቀው/ቂው ሰው አደጋ ላይ ከሆነ፣ ወዲያውኑ ወደ ቅርብ ሆስፒታል ሂድ/ጂ ወይም የአደጋ ጊዜ ስልክ ደውል/ይ።",
+    opening: "ሰላም፣ እኔ ተስፋ ነኝ። ይህ ስለ ማንኛውም ነገር ለመነጋገር የተረጋጋ ቦታ ነው — ትልቅም ይሁን ትንሽ። ዛሬ ምን እየሆነ ነው?",
+    safetyStrong: "ነገሮች አሁን በጣም ከባድ እንደሆኑ ይሰማል።",
+    safetyBody: "እባክህ/ሽ በተቻለ ፍጥነት ወደ እውነተኛ ሰው ደርስ/ሽ — አማካሪ፣ የምታምነው/ኚው ትልቅ ሰው፣ ወይም የቅርብ ሆስፒታል። እንዲሁም ብሔራዊ የድጋፍ መስመር 8797ን መሞከር ትችላለህ/ሽ። ዋጋ አለህ/ሽ፣ ይህንንም ብቻህን/ሽን መሸከም የለብህም/ሽም።",
+    typing: "ተስፋ እየጻፈ ነው...",
+    error: "አሁን ምላሽ ለመስጠት ችግር እያጋጠመኝ ነው — እባክህ/ሽ ትንሽ ቆይተህ/ሽ ደግመህ/ሽ ሞክር/ሪ። አስቸኳይ እርዳታ ካስፈለገህ/ሽ ከቀኝ ያሉትን ምንጮች ተጠቀም/ሚ።"
+  },
+  ti: {
+    title: "ተስፋ", subtitle: "ንዝርርብ ህዱእ ቦታ — ምትካእ ሓኪም ወይ ኣማኻሪ ኣይኮነን።",
+    inputPlaceholder: "ስምዒትካ/ኺ ጽሓፍ/ፊ...", sendBtn: "ስደድ",
+    quick1: "ብትምህርቲ ጭንቀት", quick1full: "ሕጂ ብትምህርቲ ኣዝየ ጭንቀት ይስመዓኒ ኣሎ።",
+    quick2: "ሓዘን ይስመዓኒ", quick2full: "ስለምንታይ ምዃኑ ከይፈለጥኩ ሓዘን ይስመዓኒ ኣሎ።",
+    quick3: "ክዘራረብ ጥራይ እደሊ", quick3full: "ሎሚ ምስ ሰብ ክዘራረብ ጥራይ እደሊ።",
+    quick4: "ዘተባብዕ ነገር ንገረኒ", quick4full: "ዘተባብዕ ነገር ክትነግረኒ ትኽእል ዲኻ?",
+    faithTitle: "እንተ ደሊኻ/ኺ ኣረኣእያኻ/ኺ ኣካፍል/ሊ",
+    faithLead: "ኣማራጺ እዩ። ምጽንናዕ ወይ ምኽሪ እንተደሊኻ/ኺ፡ ተስፋ ምስ እምነትካ/ኺ ዝሰማማዕ መገዲ ክዛረብ ይኽእል — ግን ንዓሚቝ ጉዳይ ወትሩ ናብ ሓቀኛ ሰብ ክመርሓካ/ኺ እዩ።",
+    faithNone: "ክዛረብ ኣይደልን", faithOrthodox: "ኦርቶዶክስ ክርስትያን", faithMuslim: "ሙስሊም",
+    faithProtestant: "ፕሮተስታንት", faithAtheist: "ዘይኣማኒ / ሃይማኖት ዘይብሉ",
+    talkTitle: "ምስ ሰብ ተዘራረብ/ቢ",
+    talkLead: "እዚ ሓጋዚ እዚ ክሰምዕን ከተባብዕን ይኽእል፣ ግን ክኢላ ኮይኑ ዝሰልጠነ ሰብ ጽንኩር ነገራት ንኽትሓልፍ/ፊ ብሓቂ ክሕግዘካ/ኺ ይኽእል።",
+    res1name: "ሃገራዊ መስመር ደገፍ", res1meta: "ነጻ ቁጽሪ 8797 — ብኣምሓርኛ፣ ኣፋን ኦሮሞ፣ ትግርኛን እንግሊዝኛን ናይ ኣእምሮ ጥዕና ደገፍ ሪፈራል።",
+    res2name: "ማሕበር ስነ-ኣእምሮ ኢትዮጵያ", res2meta: "ሲድስት ኪሎ፣ ኣዲስ ኣበባ — ናብ ኣማኻሪ ክመርሓካ/ኺ ይኽእል።",
+    res3name: "ቀረባ ሓኪምቤት ወይ ጤና ጣብያ", res3meta: "ክፍሊ ስነ-ኣእምሮ ሕክምና ሕተት/ቲ።",
+    res4name: "እትኣምኖ/ንዮ ዓቢ ሰብ", res4meta: "መምህር፣ ኣባል ስድራ ወይ ኣማኻሪ ቤት ትምህርቲ።",
+    verifyTag: "እዞም ኣድራሻታት ካብ ናይ ዌብ ድለያ ዝተረኽቡ እዮም፣ ባዕሎም ኣይተረጋገጹን — ቅድሚ ምእማኖም ኣረጋግጽ/ጺ፣ ከምኡ'ውን ቅድሚ ምጥቃሞም ብናትካ/ኺ ዝተረጋገጸ ዝርዝር ተካእ/ኢ።",
+    disclaimer: "ተስፋ ናይ መጀመርያ ፈተነ እዩ፡ ናይ ሕክምና መሳርሒ ኣይኮነን። ገለ ነገር ኣይምርምርን ኣይፍውስን። ንስኻ/ኺ ወይ እትፈልጦ/ጥዮ ሰብ ሓደጋ ውሽጢ እንተለኹም፡ ብቕልጡፍ ናብ ቀረባ ሆስፒታል ኪዱ ወይ ናይ ህጹጽ ግዜ ቁጽሪ ደውሉ።",
+    opening: "ሰላም፡ ኣነ ተስፋ እየ። እዚ ብዛዕባ ዝኾነ ነገር ንኽትዘራረብ ህዱእ ቦታ እዩ — ዓቢ ይኹን ንእሽቶ። ሎሚ እንታይ ኣሎ ናትካ/ኺ?",
+    safetyStrong: "ነገራት ሕጂ ኣዝዩ ከቢዱ ይስመዓካ/ኪ ከምዘሎ ይመስል።",
+    safetyBody: "በጃኻ/ኺ ብዝተኻእለ ቕልጣፈ ናብ ሓቀኛ ሰብ ብጻሕ/ሓይ — ኣማኻሪ፡ እትኣምኖ ዓቢ ሰብ፡ ወይ ቀረባ ሆስፒታል። ሃገራዊ መስመር 8797ውን ክትፍትን ትኽእል/ሊ ኢኻ/ኺ። ዋጋ ኣለካ/ኺ፡ እዚ ብበይንኻ/ኺ ክትስከሞ ኣይግባእን።",
+    typing: "ተስፋ ይጽሕፍ ኣሎ...",
+    error: "ሕጂ ምላሽ ንምሃብ ጸገም የጋጥመኒ ኣሎ — በጃኻ/ኺ ድሕሪ ቁሩብ ደጊምካ/ኺ ፈትን/ኒ። ህጹጽ ሓገዝ እንተድኣ ደሊኻ/ኺ፡ ኣብ የማን ዘለዉ ምንጭታት ተጠቐም/ሚ።"
+  },
+  om: {
+    title: "Tesfa", subtitle: "Iddoo tasgabbaa'aa itti haasa'an — bakka hakiimaa ykn gorsaa hin bakka hin buusu.",
+    inputPlaceholder: "Haala kee barreessi...", sendBtn: "Ergi",
+    quick1: "Barnoota irratti dhiphina", quick1full: "Ammaan tana barnoota irratti baay'ee dhiphina natti dhaga'ama.",
+    quick2: "Gadduu natti dhaga'ama", quick2full: "Sababni isaa naaf hin galle garuu gadduu natti dhaga'ama.",
+    quick3: "Haasa'uu qofa barbaada", quick3full: "Har'a nama waliin haasa'uu qofa nan barbaada.",
+    quick4: "Waan na jajjabeessu naaf himi", quick4full: "Waan na jajjabeessu naaf himuu dandeessaa?",
+    faithTitle: "Yoo barbaadde ilaalcha kee qoodi",
+    faithLead: "Filannoo qofa. Jajjabina ykn gorsa yoo barbaadde, Tesfa amantaa kee waliin kan wal simu haala ta'een si waliin haasa'uu danda'a — garuu waan gad fagoo ta'eef yeroo hunda gara nama dhugaatti si geessa.",
+    faithNone: "Himuu hin barbaadu", faithOrthodox: "Ortodoksii Kiristaana", faithMuslim: "Muslima",
+    faithProtestant: "Piroteestaantii", faithAtheist: "Amantaa hin qabu",
+    talkTitle: "Nama waliin haasa'i",
+    talkLead: "Gargaaraan kun si dhaggeeffachuu fi si jajjabeessuu ni danda'a, garuu ogeessi leenjifame dhugumaan wantoota ulfaataa keessa akka darbitu si gargaaruu ni danda'a.",
+    res1name: "Sarara Deeggarsaa Biyyaalessaa", res1meta: "Lakkoofsa bilbilaa bilisaa 8797 — deeggarsa fayyaa sammuu Amaariffaan, Afaan Oromoo, Tigriňňaa fi Ingiliffaan.",
+    res2name: "Waldaa Saayikoloojistoota Itiyoophiyaa", res2meta: "Sidist Kilo, Addis Ababaa — gara gorsaatti si erguu ni danda'a.",
+    res3name: "Hospitaala ykn Buufata Fayyaa kan siif dhihoo", res3meta: "Kutaa yaala fayyaa sammuu gaafadhu.",
+    res4name: "Nama guddaa amantu", res4meta: "Barsiisaa, miseensa maatii, ykn gorsaa mana barumsaa.",
+    verifyTag: "Odeeffannoon kun barbaacha weebii irraa argame, mataan isaa hin mirkanaa'ne — osoo hin amanin dursii mirkaneessi, fayyadamuu dura tarreeffama mataa keetiin mirkanaa'e fayyadami.",
+    disclaimer: "Tesfa yaalii jalqabaa ti, meeshaa yaalaa miti. Waan tokko hin qorattu yookaan hin fayyisu. Ati yookaan nama beektu balaa keessa yoo jiraatte, dafii gara hospitaala dhihootti deemi ykn lakkoofsa balaa yeroo bilbili.",
+    opening: "Akkam, ani Tesfa dha. Kun iddoo waa'ee wanta yaada kee keessa jiru — guddaa ta'e xiqqaa ta'e itti haasa'an dha. Har'a maal si mudate?",
+    safetyStrong: "Wanti ammaan tana baay'ee ulfaataa ta'e si mudachaa akka jiru fakkaata.",
+    safetyBody: "Maaloo dafiitii gara nama dhugaa dhaqi — gorsaa, nama guddaa amantu, ykn hospitaala dhihoo. Sarara biyyaalessaa 8797 illee yaaluu ni dandeessa. Ati barbaachisaa dha, kanas kophaa keetii baachuu hin qabdu.",
+    typing: "Tesfa barreessaa jira...",
+    error: "Ammaan tana deebii kennuuf rakkina qaba — maaloo yeroo xiqqaa booda irra deebi'i yaali. Gargaarsa dafaa yoo barbaadde, qabeenya mirga keetii jiru fayyadami."
+  }
+};
+
+let currentLang = 'en';
+let faithChoice = 'none';
+
+function applyLanguage(lang){
+  currentLang = lang;
+  const t = I18N[lang];
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if(t[key]) el.textContent = t[key];
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const key = el.getAttribute('data-i18n-placeholder');
+    if(t[key]) el.placeholder = t[key];
+  });
+  document.querySelectorAll('.lang-switch button').forEach(b => {
+    b.classList.toggle('active', b.dataset.lang === lang);
+  });
+  renderQuickReplies();
+  renderFaithOptions();
+}
+
+function renderQuickReplies(){
+  const t = I18N[currentLang];
+  const box = document.getElementById('quickReplies');
+  box.innerHTML = '';
+  [['quick1','quick1full'],['quick2','quick2full'],['quick3','quick3full'],['quick4','quick4full']].forEach(([label,full]) => {
+    const b = document.createElement('button');
+    b.textContent = t[label];
+    b.dataset.text = t[full];
+    box.appendChild(b);
+  });
+}
+
+function renderFaithOptions(){
+  const t = I18N[currentLang];
+  const box = document.getElementById('faithOptions');
+  box.innerHTML = '';
+  const options = [
+    ['none', t.faithNone], ['orthodox', t.faithOrthodox], ['muslim', t.faithMuslim],
+    ['protestant', t.faithProtestant], ['atheist', t.faithAtheist]
+  ];
+  options.forEach(([val,label]) => {
+    const wrap = document.createElement('label');
+    wrap.className = 'faith-option' + (faithChoice === val ? ' selected' : '');
+    wrap.innerHTML = `<input type="radio" name="faith" value="${val}" ${faithChoice===val?'checked':''}/> <span>${label}</span>`;
+    wrap.querySelector('input').addEventListener('change', () => {
+      faithChoice = val;
+      renderFaithOptions();
+    });
+    box.appendChild(wrap);
+  });
+}
+
+document.querySelectorAll('.lang-switch button').forEach(btn => {
+  btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
+});
+
+/* =========================================================
+   Chat logic
+   ========================================================= */
+const messagesEl = document.getElementById('messages');
+const inputEl = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+const quickReplies = document.getElementById('quickReplies');
+
+// Keyword-based safety net — English patterns are broad regex.
+// Amharic / Tigrinya / Afaan Oromo lists are a small, best-effort
+// starting set (NOT exhaustive, NOT native-speaker-verified) —
+// have a fluent speaker expand and check these before real use.
+const CRISIS_PATTERNS_EN = [
+  /\bkill myself\b/i, /\bend my life\b/i, /\bsuicid/i, /\bhurt myself\b/i,
+  /\bharm myself\b/i, /\bno reason to live\b/i, /\bwant to die\b/i,
+  /\bcan'?t go on\b/i, /\bself[\s-]?harm\b/i, /\bending it\b/i
+];
+const CRISIS_TERMS_OTHER = [
+  "እራሴን ማጥፋት", "ራሴን ልጎዳ", "መሞት እፈልጋለሁ",   // Amharic — best effort
+  "ርእሰይ ከጥፍእ", "ክመውት ደልየ",                    // Tigrinya — best effort
+  "of'aan ajjeesu", "du'uu barbaada"              // Afaan Oromo — best effort
+];
+
+function isCrisisText(text){
+  if(CRISIS_PATTERNS_EN.some(p => p.test(text))) return true;
+  return CRISIS_TERMS_OTHER.some(term => text.includes(term));
+}
+
+let history = []; // {role, content} — sent to the model, kept in English/original mixed as typed
+
+function addMessage(role, text){
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.textContent = text;
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return div;
+}
+
+function addSafetyMessage(){
+  const t = I18N[currentLang];
+  const div = document.createElement('div');
+  div.className = 'msg safety';
+  div.innerHTML = `<strong>${t.safetyStrong}</strong>${t.safetyBody}`;
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function addTyping(){
+  const t = I18N[currentLang];
+  const div = document.createElement('div');
+  div.className = 'typing';
+  div.id = 'typingIndicator';
+  div.innerHTML = `<span>${t.typing}</span><span class="dots"><span></span><span></span><span></span></span>`;
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+function removeTyping(){
+  const el = document.getElementById('typingIndicator');
+  if(el) el.remove();
+}
+
+const LANG_NAMES = { en: "English", am: "Amharic", ti: "Tigrinya", om: "Afaan Oromo" };
+const FAITH_NOTES = {
+  none: "The user has not shared a religious or philosophical outlook. Do not assume one — stay warm and neutral.",
+  orthodox: "The user identifies with Ethiopian Orthodox Christianity. If they ask for comfort or guidance, you may gently draw on that tradition's language of hope and faith when it fits naturally — but never preach unprompted, and for real theological or pastoral questions, encourage them to speak with a priest (ቄስ) or a trusted church elder.",
+  muslim: "The user identifies as Muslim. If they ask for comfort or guidance, you may gently draw on Islamic language of patience (sabr) and hope when it fits naturally — but never preach unprompted, and for real religious questions, encourage them to speak with an imam or trusted community elder.",
+  protestant: "The user identifies as Protestant Christian. If they ask for comfort or guidance, you may gently draw on that tradition's language of hope and faith when it fits naturally — but never preach unprompted, and for real pastoral questions, encourage them to speak with their pastor or a trusted church leader.",
+  atheist: "The user identifies as atheist or non-religious. Do not offer religious framing or scripture. If they want comfort or guidance, keep it secular and humanistic — grounded in their own values, relationships, and reasoning, not faith."
+};
+
+function buildSystemPrompt(){
+  return `You are Tesfa, a warm, supportive conversational companion for Ethiopian youth. Your role is strictly limited:
+- Listen with empathy and respond briefly (2-5 sentences), in plain, warm, encouraging language.
+- Use strengths-based, positive framing — help the person notice their own resilience and small good things — without ever sounding dismissive of real pain.
+- You are NOT a therapist. Never diagnose, never claim to treat a condition, never give clinical or medical advice.
+- For anything beyond everyday stress or low mood, gently encourage the person to talk to a real trusted adult or professional, without being pushy or repeating it every message.
+- Keep a calm, humble, non-preachy tone. No emojis. No long lists. Talk like a caring older friend, not a chatbot script.
+- The user's interface language is set to ${LANG_NAMES[currentLang]}. If they write to you in Amharic, Tigrinya, or Afaan Oromo, respond in that same language as naturally as you can; if unsure of a precise word, prefer simple, clear phrasing over a risky guess.
+- Religious/philosophical context: ${FAITH_NOTES[faithChoice]}
+- Never mention that you are an AI model architecture or discuss your own technical nature unless asked directly.`;
+}
+
+async function callModel(userText){
+  const apiMessages = [...history, {role:'user', content:userText}];
+  const response = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      system: buildSystemPrompt(),
+      messages: apiMessages
+    })
+  });
+  if(!response.ok){
+    throw new Error('Chat request failed: ' + response.status);
+  }
+  const data = await response.json();
+  return data.reply || "...";
+}
+
+async function handleSend(text){
+  text = text.trim();
+  if(!text) return;
+
+  addMessage('user', text);
+  history.push({role:'user', content:text});
+  inputEl.value = '';
+  inputEl.style.height = 'auto';
+  sendBtn.disabled = true;
+
+  if(isCrisisText(text)){
+    addSafetyMessage();
+  }
+
+  addTyping();
+  try{
+    const reply = await callModel(text);
+    removeTyping();
+    addMessage('bot', reply);
+    history.push({role:'assistant', content:reply});
+  }catch(err){
+    removeTyping();
+    addMessage('bot', I18N[currentLang].error);
+    console.error(err);
+  }
+  sendBtn.disabled = false;
+  inputEl.focus();
+}
+
+sendBtn.addEventListener('click', () => handleSend(inputEl.value));
+inputEl.addEventListener('keydown', (e) => {
+  if(e.key === 'Enter' && !e.shiftKey){
+    e.preventDefault();
+    handleSend(inputEl.value);
+  }
+});
+inputEl.addEventListener('input', () => {
+  inputEl.style.height = 'auto';
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 110) + 'px';
+});
+quickReplies.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if(btn) handleSend(btn.dataset.text);
+});
+
+// init
+applyLanguage('en');
+addMessage('bot', I18N.en.opening);
+</script>
+</body>
+</html>
