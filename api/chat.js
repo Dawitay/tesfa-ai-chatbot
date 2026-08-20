@@ -41,7 +41,10 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         contents,
         systemInstruction: { parts: [{ text: system || '' }] },
-        generationConfig: { maxOutputTokens: 300 },
+        generationConfig: {
+          maxOutputTokens: 1024,
+          thinkingConfig: { thinkingLevel: 'low' },
+        },
       }),
     });
 
@@ -53,9 +56,12 @@ export default async function handler(req, res) {
       return;
     }
 
-    const reply =
-      data.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') ||
-      '...';
+    const reply = 
+     data.candidates?.[0]?.content?.parts
+      ?.filter((p) => !p.thought)
+      ?.map((p) => p.text)
+      .join('') || '...';
+
     res.status(200).json({ reply });
   } catch (err) {
     console.error('Chat handler error:', err);
